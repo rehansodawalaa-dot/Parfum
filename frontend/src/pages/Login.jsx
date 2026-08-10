@@ -142,6 +142,11 @@ export default function Login() {
                 </button>
               </div>
               {errors.password && <p className="text-xs text-red-500 mt-1 font-sans">{errors.password}</p>}
+              <div className="text-right mt-1.5">
+                <Link to="/forgot-password" className="text-xs font-sans hover:underline" style={{ color: '#C8991E' }}>
+                  Forgot password?
+                </Link>
+              </div>
             </div>
 
             <button type="submit" disabled={loading} className="btn-dark w-full mt-2">

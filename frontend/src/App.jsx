@@ -27,6 +27,8 @@ import About         from './pages/About';
 import ShippingReturns from './pages/ShippingReturns';
 import FAQ           from './pages/FAQ';
 import SizeGuide     from './pages/SizeGuide';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword  from './pages/ResetPassword';
 import TrackOrder    from './pages/TrackOrder';
 
 const queryClient = new QueryClient({
@@ -34,11 +36,11 @@ const queryClient = new QueryClient({
 });
 
 // Pages that use their own full-screen layout (no navbar/footer)
-const NO_CHROME = ['/login', '/signup'];
+const NO_CHROME = ['/login', '/signup', '/forgot-password'];
 
 function Layout() {
   const { pathname } = useLocation();
-  const hideChrome   = NO_CHROME.includes(pathname);
+  const hideChrome   = NO_CHROME.includes(pathname) || pathname.startsWith('/reset-password');
 
   return (
     <>
@@ -54,6 +56,8 @@ function Layout() {
             <Route path="/about"         element={<About />} />
             <Route path="/login"         element={<Login />} />
             <Route path="/signup"        element={<Signup />} />
+            <Route path="/forgot-password"           element={<ForgotPassword />} />
+            <Route path="/reset-password/:token"     element={<ResetPassword />} />
             <Route path="/shipping-returns" element={<ShippingReturns />} />
             <Route path="/faq"           element={<FAQ />} />
             <Route path="/size-guide"    element={<SizeGuide />} />

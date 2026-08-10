@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { body } = require('express-validator');
-const { signup, login, getMe } = require('../controllers/auth.controller');
+const { signup, login, getMe, forgotPassword, resetPassword } = require('../controllers/auth.controller');
 const { protect } = require('../middleware/auth.middleware');
 const { validate } = require('../middleware/validate.middleware');
 
@@ -40,5 +40,29 @@ router.post(
 );
 
 router.get('/me', protect, getMe);
+
+router.post(
+  '/forgot-password',
+  [body('email').isEmail().normalizeEmail().withMessage('Valid email is required')],
+  validate,
+  forgotPassword
+);
+
+router.post(
+  '/reset-password/:token',
+  [
+    body('password')
+      .isLength({ min: 8 })
+      .withMessage('Password must be at least 8 characters')
+      .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
+      .withMessage('Password must contain uppercase, lowercase, and a number'),
+    body('confirmPassword').custom((val, { req }) => {
+      if (val !== req.body.password) throw new Error('Passwords do not match');
+      return true;
+    }),
+  ],
+  validate,
+  resetPassword
+);
 
 module.exports = router;

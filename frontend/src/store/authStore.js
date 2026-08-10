@@ -100,6 +100,20 @@ const useAuthStore = create(
         set({ user: null, token: null, isAuthenticated: false });
       },
 
+      forgotPassword: async (email) => {
+        const { data } = await api.post('/auth/forgot-password', { email });
+        return data;
+      },
+
+      resetPassword: async (token, password, confirmPassword) => {
+        const { data } = await api.post(`/auth/reset-password/${token}`, { password, confirmPassword });
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+          set({ user: data.user, token: data.token, isAuthenticated: true });
+        }
+        return data;
+      },
+
       fetchMe: async () => {
         const token = localStorage.getItem('token');
         // Keep demo sessions alive without hitting the backend
