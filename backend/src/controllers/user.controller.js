@@ -1,6 +1,7 @@
 const User        = require('../models/User');
 const Transaction = require('../models/Transaction');
 const Order       = require('../models/Order');
+const bcrypt      = require('bcryptjs');
 
 /**
  * GET /api/users/dashboard
@@ -110,4 +111,40 @@ const updateSettings = async (req, res, next) => {
   }
 };
 
-module.exports = { getDashboard, updateProfile, updateSettings };
+/**
+ * PATCH /api/users/change-password
+ * Requires current password, then updates to new password.
+ */
+const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({ success: false, message: 'All fields are required.' });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ success: false, message: 'New passwords do not match.' });
+    }
+    if (newPassword.length < 8 || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters and include uppercase, lowercase, and a number.',
+      });
+    }
+
+    const user = await User.findById(req.user._id).select('+password');
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.json({ success: true, message: 'Password updated successfully.' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { getDashboard, updateProfile, updateSettings, changePassword };

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   User, ShoppingBag, Copy, LogOut, Package, Star, CreditCard,
-  ChevronRight, Heart, Settings, MapPin, Wifi, WifiOff,
+  ChevronRight, Heart, Settings, MapPin, Wifi, WifiOff, Eye, EyeOff,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
@@ -237,6 +237,12 @@ function WishlistTab() {
 /* ── Settings tab ───────────────────────────────────────────────────────── */
 function SettingsTab() {
   const { dataSaverEnabled, setDataSaver } = useSettingsStore();
+  const [pwForm, setPwForm]     = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [pwErrors, setPwErrors] = useState({});
+  const [pwLoading, setPwLoading] = useState(false);
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew]         = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const handleToggle = async () => {
     await setDataSaver(!dataSaverEnabled);
@@ -246,13 +252,49 @@ function SettingsTab() {
     );
   };
 
+  const validatePw = () => {
+    const e = {};
+    if (!pwForm.currentPassword)                              e.currentPassword = 'Required.';
+    if (pwForm.newPassword.length < 8)                        e.newPassword = 'At least 8 characters.';
+    else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(pwForm.newPassword))
+      e.newPassword = 'Must include uppercase, lowercase, and a number.';
+    if (pwForm.confirmPassword !== pwForm.newPassword)        e.confirmPassword = 'Passwords do not match.';
+    setPwErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (!validatePw()) return;
+    setPwLoading(true);
+    try {
+      await api.patch('/users/change-password', pwForm);
+      toast.success('Password updated successfully.', {
+        style: { background: '#0A0F0D', color: '#F5F0E8', border: '1px solid #C8991E' },
+      });
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setPwErrors({});
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to update password.';
+      toast.error(msg);
+      if (err.response?.status === 401) setPwErrors({ currentPassword: 'Incorrect password.' });
+    } finally {
+      setPwLoading(false);
+    }
+  };
+
+  const pwFields = [
+    { key: 'currentPassword', label: 'Current Password', show: showCurrent, toggle: () => setShowCurrent(!showCurrent) },
+    { key: 'newPassword',     label: 'New Password',     show: showNew,     toggle: () => setShowNew(!showNew) },
+    { key: 'confirmPassword', label: 'Confirm New Password', show: showConfirm, toggle: () => setShowConfirm(!showConfirm) },
+  ];
+
   return (
     <div className="max-w-md space-y-6">
+      {/* Data Saver */}
       <div className="bg-white border border-stone-100 p-6">
         <h2 className="font-serif text-xl font-medium text-obsidian mb-1">Preferences</h2>
         <p className="text-xs text-stone-400 font-sans mb-6">Customise your browsing experience.</p>
-
-        {/* Data Saver toggle */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             {dataSaverEnabled
@@ -262,11 +304,10 @@ function SettingsTab() {
             <div>
               <p className="font-sans font-medium text-sm text-obsidian">Data Saver Mode</p>
               <p className="font-sans text-xs text-stone-400 mt-0.5 leading-relaxed">
-                Reduces bandwidth by disabling animations, autoplay banners, and loading compressed images. Ideal for slow connections.
+                Reduces bandwidth by disabling animations, autoplay banners, and loading compressed images.
               </p>
             </div>
           </div>
-          {/* Toggle switch */}
           <button
             type="button"
             role="switch"
@@ -276,18 +317,54 @@ function SettingsTab() {
               dataSaverEnabled ? 'bg-[#1A6B4A]' : 'bg-stone-200'
             }`}
           >
-            <span
-              className={`inline-block h-5 w-5 bg-white shadow transform transition-transform duration-200 mt-0.5 ${
-                dataSaverEnabled ? 'translate-x-5' : 'translate-x-0.5'
-              }`}
-            />
+            <span className={`inline-block h-5 w-5 bg-white shadow transform transition-transform duration-200 mt-0.5 ${dataSaverEnabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
           </button>
         </div>
       </div>
 
+      {/* Change Password */}
+      <div className="bg-white border border-stone-100 p-6">
+        <h2 className="font-serif text-xl font-medium text-obsidian mb-1">Change Password</h2>
+        <p className="text-xs text-stone-400 font-sans mb-6">Update your account password.</p>
+        <form onSubmit={handleChangePassword} noValidate className="space-y-4">
+          {pwFields.map(({ key, label, show, toggle }) => (
+            <div key={key}>
+              <label className="label-luxury">{label}</label>
+              <div className="relative">
+                <input
+                  type={show ? 'text' : 'password'}
+                  autoComplete={key === 'currentPassword' ? 'current-password' : 'new-password'}
+                  value={pwForm[key]}
+                  onChange={(e) => { setPwForm({ ...pwForm, [key]: e.target.value }); setPwErrors((er) => ({ ...er, [key]: '' })); }}
+                  className={`input-luxury pr-11 ${pwErrors[key] ? 'border-red-400' : ''}`}
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={toggle}
+                  className="absolute right-0 top-0 w-11 h-full flex items-center justify-center text-stone-400 hover:text-obsidian transition-colors"
+                  aria-label={show ? 'Hide' : 'Show'}
+                >
+                  {show ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+              {pwErrors[key] && <p className="text-xs text-red-500 mt-1 font-sans">{pwErrors[key]}</p>}
+            </div>
+          ))}
+          <button type="submit" disabled={pwLoading} className="btn-dark w-full mt-2">
+            {pwLoading ? (
+              <span className="flex items-center justify-center gap-2">
+                <span className="animate-spin rounded-full h-4 w-4 border-t-2 border-cream" />
+                Updating…
+              </span>
+            ) : 'Update Password'}
+          </button>
+        </form>
+      </div>
+
       <div className="bg-stone-50 border border-stone-100 p-4">
         <p className="text-xs text-stone-400 font-sans">
-          Settings are synced to your account so they persist across devices.
+          Settings are synced to your account and persist across devices.
         </p>
       </div>
     </div>
