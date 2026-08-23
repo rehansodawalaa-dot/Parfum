@@ -20,10 +20,10 @@ export default function ForgotPassword() {
     setError('');
     setLoading(true);
     try {
-      await forgotPassword(email);
+      await forgotPassword(email.trim());
       setSent(true);
-    } catch {
-      toast.error('Something went wrong. Please try again.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }

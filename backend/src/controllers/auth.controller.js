@@ -128,7 +128,8 @@ const forgotPassword = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Email is required.' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const normalizedEmail = email.toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail });
 
     // Always respond with success to prevent email enumeration
     if (!user) {
@@ -143,31 +144,41 @@ const forgotPassword = async (req, res, next) => {
     user.resetPasswordExpires = Date.now() + 60 * 60 * 1000; // 1 hour
     await user.save({ validateBeforeSave: false });
 
-    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password/${rawToken}`;
+    const frontendBaseUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+    const resetUrl = `${frontendBaseUrl}/reset-password/${rawToken}`;
+
+    // Log the reset link for development and fallback administration
+    console.log(`[Auth] Password reset link for ${user.email}: ${resetUrl}`);
 
     await sendMail({
       to:      user.email,
       subject: 'Password Reset — J Raph Streach',
       html: `
-        <div style="font-family:Inter,sans-serif;max-width:520px;margin:auto;padding:40px 24px;color:#0A0F0D;background:#F5F0E8;">
-          <h2 style="font-family:Georgia,serif;font-weight:400;margin-bottom:8px;">Password Reset</h2>
-          <p style="font-size:14px;color:#555;margin-bottom:24px;">
-            We received a request to reset the password for your J Raph Streach account.
-            Click the button below — the link expires in <strong>1 hour</strong>.
+        <div style="font-family:Inter,sans-serif;max-width:520px;margin:auto;padding:40px 24px;color:#0A0F0D;background:#F5F0E8;border:1px solid #e0d8c8;">
+          <h2 style="font-family:Georgia,serif;font-weight:400;margin-bottom:8px;color:#0A0F0D;">Password Reset</h2>
+          <p style="font-size:14px;color:#555;margin-bottom:24px;line-height:1.6;">
+            We received a request to reset the password for your J Raph Streach account (<strong>${user.email}</strong>).
+            Click the button below to set a new password — this link expires in <strong>1 hour</strong>.
           </p>
-          <a href="${resetUrl}"
-             style="display:inline-block;background:#0A0F0D;color:#F5F0E8;text-decoration:none;
-                    padding:12px 28px;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;">
-            Reset Password
-          </a>
-          <p style="font-size:12px;color:#999;margin-top:32px;">
-            If you didn't request this, you can safely ignore this email.
-            Your password will not change.
+          <div style="margin:28px 0;">
+            <a href="${resetUrl}"
+               style="display:inline-block;background:#0A0F0D;color:#F5F0E8;text-decoration:none;
+                      padding:14px 32px;font-size:13px;letter-spacing:0.15em;text-transform:uppercase;font-weight:600;">
+              Reset Password
+            </a>
+          </div>
+          <p style="font-size:12px;color:#777;margin-top:24px;line-height:1.5;">
+            Or copy and paste this link into your browser:<br>
+            <a href="${resetUrl}" style="color:#C8991E;word-break:break-all;">${resetUrl}</a>
           </p>
-          <hr style="border:none;border-top:1px solid #ddd;margin:32px 0;">
-          <p style="font-size:11px;color:#bbb;">J Raph Streach · Luxury Perfumes</p>
+          <p style="font-size:12px;color:#999;margin-top:28px;">
+            If you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.
+          </p>
+          <hr style="border:none;border-top:1px solid #e0d8c8;margin:32px 0;">
+          <p style="font-size:11px;color:#999;letter-spacing:0.05em;text-transform:uppercase;">J Raph Streach · Haute Parfumerie Paris</p>
         </div>
       `,
+      text: `Reset your J Raph Streach password: ${resetUrl} (Link expires in 1 hour)`,
     });
 
     res.json({ success: true, message: 'If that email exists, a reset link has been sent.' });
@@ -185,6 +196,9 @@ const resetPassword = async (req, res, next) => {
     const { token } = req.params;
     const { password, confirmPassword } = req.body;
 
+    if (!token) {
+      return res.status(400).json({ success: false, message: 'Reset token is required.' });
+    }
     if (!password || !confirmPassword) {
       return res.status(400).json({ success: false, message: 'Both password fields are required.' });
     }
@@ -199,7 +213,7 @@ const resetPassword = async (req, res, next) => {
     }
 
     // Hash the incoming raw token and compare
-    const hashToken = crypto.createHash('sha256').update(token).digest('hex');
+    const hashToken = crypto.createHash('sha256').update(token.trim()).digest('hex');
 
     const user = await User.findOne({
       resetPasswordToken:   hashToken,
@@ -215,7 +229,7 @@ const resetPassword = async (req, res, next) => {
     user.resetPasswordExpires = undefined;
     await user.save();
 
-    // Optionally sign the user in immediately
+    // Sign user in automatically with new token
     const jwtToken = signToken(user._id);
 
     res.json({
@@ -223,10 +237,11 @@ const resetPassword = async (req, res, next) => {
       message: 'Password updated successfully.',
       token: jwtToken,
       user: {
-        id:    user._id,
-        name:  user.name,
-        email: user.email,
-        role:  user.role,
+        id:           user._id,
+        name:         user.name,
+        email:        user.email,
+        role:         user.role,
+        referralCode: user.referralCode,
       },
     });
   } catch (err) {
