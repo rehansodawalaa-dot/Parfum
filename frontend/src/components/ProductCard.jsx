@@ -31,7 +31,7 @@ export default function ProductCard({ product }) {
           />
 
           {/* Secondary image (crossfade) — disabled in data saver mode */}
-          {product.images[1] && !dataSaver && (
+          {product.images?.[1] && !dataSaver && (
             <img
               src={product.images[1]}
               alt=""

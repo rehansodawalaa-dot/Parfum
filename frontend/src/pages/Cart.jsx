@@ -89,65 +89,68 @@ export default function Cart() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Items */}
           <div className="lg:col-span-2 space-y-4">
-            {items.map(({ product, size, quantity }) => (
-              <div
-                key={`${product.id}-${size}`}
-                className="bg-white border border-stone-100 p-4 flex gap-4"
-              >
-                <Link to={`/product/${product.slug}`} className="flex-shrink-0">
-                  <img
-                    src={product.images[0]}
-                    alt={product.name}
-                    className="w-20 h-24 md:w-24 md:h-28 object-cover bg-stone-50"
-                  />
-                </Link>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[10px] font-sans font-medium tracking-[0.2em] uppercase text-stone-400 mb-0.5">
-                        {product.brand}
+            {items.map(({ product, size, quantity }) => {
+              const productId = product._id || product.id;
+              return (
+                <div
+                  key={`${productId}-${size}`}
+                  className="bg-white border border-stone-100 p-4 flex gap-4"
+                >
+                  <Link to={`/product/${product.slug}`} className="flex-shrink-0">
+                    <img
+                      src={product.images?.[0] || ''}
+                      alt={product.name}
+                      className="w-20 h-24 md:w-24 md:h-28 object-cover bg-stone-50"
+                    />
+                  </Link>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-sans font-medium tracking-[0.2em] uppercase text-stone-400 mb-0.5">
+                          {product.brand}
+                        </p>
+                        <Link
+                          to={`/product/${product.slug}`}
+                          className="font-serif text-base font-medium text-obsidian hover:text-[#C8991E] transition-colors"
+                        >
+                          {product.name}
+                        </Link>
+                        <p className="text-xs text-stone-400 font-sans mt-0.5">{size}</p>
+                      </div>
+                      <button
+                        onClick={() => removeItem(productId, size)}
+                        className="w-11 h-11 flex items-center justify-center text-stone-300 hover:text-red-400 transition-colors flex-shrink-0 -mr-2"
+                        aria-label={`Remove ${product.name}`}
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between mt-4">
+                      <div className="flex items-center border border-stone-200">
+                        <button
+                          onClick={() => updateQuantity(productId, size, quantity - 1)}
+                          className="w-11 h-11 flex items-center justify-center hover:bg-stone-50 transition-colors"
+                          aria-label="Decrease"
+                        >
+                          <Minus size={13} />
+                        </button>
+                        <span className="w-10 text-center text-sm font-sans font-medium">{quantity}</span>
+                        <button
+                          onClick={() => updateQuantity(productId, size, quantity + 1)}
+                          className="w-11 h-11 flex items-center justify-center hover:bg-stone-50 transition-colors"
+                          aria-label="Increase"
+                        >
+                          <Plus size={13} />
+                        </button>
+                      </div>
+                      <p className="font-sans font-semibold text-obsidian">
+                        {formatPrice((product.price || 0) * quantity)}
                       </p>
-                      <Link
-                        to={`/product/${product.slug}`}
-                        className="font-serif text-base font-medium text-obsidian hover:text-[#C8991E] transition-colors"
-                      >
-                        {product.name}
-                      </Link>
-                      <p className="text-xs text-stone-400 font-sans mt-0.5">{size}</p>
                     </div>
-                    <button
-                      onClick={() => removeItem(product.id, size)}
-                      className="w-11 h-11 flex items-center justify-center text-stone-300 hover:text-red-400 transition-colors flex-shrink-0 -mr-2"
-                      aria-label={`Remove ${product.name}`}
-                    >
-                      <X size={18} />
-                    </button>
-                  </div>
-                  <div className="flex items-center justify-between mt-4">
-                    <div className="flex items-center border border-stone-200">
-                      <button
-                        onClick={() => updateQuantity(product.id, size, quantity - 1)}
-                        className="w-11 h-11 flex items-center justify-center hover:bg-stone-50 transition-colors"
-                        aria-label="Decrease"
-                      >
-                        <Minus size={13} />
-                      </button>
-                      <span className="w-10 text-center text-sm font-sans font-medium">{quantity}</span>
-                      <button
-                        onClick={() => updateQuantity(product.id, size, quantity + 1)}
-                        className="w-11 h-11 flex items-center justify-center hover:bg-stone-50 transition-colors"
-                        aria-label="Increase"
-                      >
-                        <Plus size={13} />
-                      </button>
-                    </div>
-                    <p className="font-sans font-semibold text-obsidian">
-                      {formatPrice(product.price * quantity)}
-                    </p>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Summary */}

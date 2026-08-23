@@ -454,7 +454,7 @@ export default function Account() {
             ))}
           </div>
 
-          {tab === 'orders'   && <OrdersTab userId={user?.id} />}
+          {tab === 'orders'   && <OrdersTab userId={user?._id || user?.id} />}
           {tab === 'wishlist' && <WishlistTab />}
           {tab === 'profile'  && <ProfileTab user={user} />}
           {tab === 'referral' && <ReferralTab user={user} />}

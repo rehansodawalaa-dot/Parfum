@@ -11,7 +11,7 @@ router.post(
     body('lastName').trim().notEmpty().withMessage('Last name is required').isLength({ max: 50 }),
     body('email').isEmail().normalizeEmail().withMessage('Valid email is required'),
     body('phoneNumber')
-      .optional()
+      .optional({ values: 'falsy' })
       .matches(/^\+?[\d\s\-]{7,15}$/)
       .withMessage('Enter a valid phone number'),
     body('country').trim().notEmpty().withMessage('Country is required'),

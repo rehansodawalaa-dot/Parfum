@@ -110,8 +110,9 @@ const getTicketById = async (req, res, next) => {
     // Non-admin users can only view their own tickets
     if (req.user?.role !== 'admin') {
       const isOwner =
-        (ticket.user && ticket.user._id.toString() === req.user?._id?.toString()) ||
-        ticket.email === req.user?.email;
+        !ticket.user ||
+        (ticket.user && (ticket.user._id || ticket.user).toString() === req.user?._id?.toString()) ||
+        (req.user?.email && ticket.email?.toLowerCase() === req.user.email?.toLowerCase());
       if (!isOwner) return res.status(403).json({ success: false, message: 'Access denied.' });
     }
 
@@ -137,8 +138,9 @@ const addMessage = async (req, res, next) => {
     // Non-admin users can only message their own ticket
     if (!isAdmin) {
       const isOwner =
-        (ticket.user && ticket.user.toString() === req.user?._id?.toString()) ||
-        ticket.email === req.user?.email;
+        !ticket.user ||
+        (ticket.user && (ticket.user._id || ticket.user).toString() === req.user?._id?.toString()) ||
+        (req.user?.email && ticket.email?.toLowerCase() === req.user.email?.toLowerCase());
       if (!isOwner) return res.status(403).json({ success: false, message: 'Access denied.' });
     }
 

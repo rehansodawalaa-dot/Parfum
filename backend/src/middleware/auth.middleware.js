@@ -31,6 +31,26 @@ const protect = async (req, res, next) => {
 };
 
 /**
+ * Attaches req.user if a valid JWT is provided, but does not block requests if not.
+ */
+const optionalProtect = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.split(' ')[1];
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id).select('-password');
+      if (user && user.isActive) {
+        req.user = user;
+      }
+    }
+  } catch (err) {
+    // Ignore invalid or expired tokens in optional auth
+  }
+  next();
+};
+
+/**
  * Restricts access to admin users only.
  * Must be used after `protect`.
  */
@@ -41,4 +61,4 @@ const adminOnly = (req, res, next) => {
   next();
 };
 
-module.exports = { protect, adminOnly };
+module.exports = { protect, optionalProtect, adminOnly };

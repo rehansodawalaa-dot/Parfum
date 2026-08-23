@@ -53,16 +53,19 @@ function OrderSummary({ items, subtotal, tax, shipping, discount, coupon, total 
     <div className="bg-white border border-stone-100 p-6 sticky top-24">
       <h3 className="font-serif text-lg font-medium text-obsidian mb-5">Order Summary</h3>
       <div className="space-y-3 mb-5 max-h-64 overflow-y-auto">
-        {items.map(({ product, size, quantity }) => (
-          <div key={`${product.id}-${size}`} className="flex gap-3">
-            <img src={product.images[0]} alt={product.name} className="w-14 h-16 object-cover bg-stone-50 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="font-sans text-sm font-medium text-obsidian truncate">{product.name}</p>
-              <p className="font-sans text-xs text-stone-400">{size} · Qty {quantity}</p>
-              <p className="font-sans text-sm font-semibold text-obsidian mt-1">{formatPrice(product.price * quantity)}</p>
+        {items.map(({ product, size, quantity }) => {
+          const productId = product._id || product.id;
+          return (
+            <div key={`${productId}-${size}`} className="flex gap-3">
+              <img src={product.images?.[0] || ''} alt={product.name} className="w-14 h-16 object-cover bg-stone-50 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="font-sans text-sm font-medium text-obsidian truncate">{product.name}</p>
+                <p className="font-sans text-xs text-stone-400">{size} · Qty {quantity}</p>
+                <p className="font-sans text-sm font-semibold text-obsidian mt-1">{formatPrice((product.price || 0) * quantity)}</p>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <div className="border-t border-stone-100 pt-4 space-y-2">
         <div className="flex justify-between text-sm font-sans text-stone-500">
@@ -97,7 +100,7 @@ function OrderSummary({ items, subtotal, tax, shipping, discount, coupon, total 
 }
 
 /* ── Success screen ───────────────────────────────────────────────────────── */
-function SuccessScreen({ orderNumber, isCOD }) {
+function SuccessScreen({ orderNumber, isCOD, total }) {
   return (
     <div className="min-h-screen bg-cream flex items-center justify-center pt-20 px-4">
       <div className="text-center max-w-md">
@@ -107,7 +110,7 @@ function SuccessScreen({ orderNumber, isCOD }) {
         <h2 className="font-serif text-3xl font-medium text-obsidian mb-3">Order Confirmed!</h2>
         {isCOD ? (
           <p className="text-stone-500 font-sans mb-2">
-            Your order has been placed. Please keep <strong>₹{' '}</strong>ready for payment at the time of delivery.
+            Your order has been placed. Please keep <strong>{formatPrice(total)}</strong> ready for payment at the time of delivery.
           </p>
         ) : (
           <p className="text-stone-500 font-sans mb-2">
@@ -200,7 +203,7 @@ export default function Checkout() {
 
       const orderPayload = {
         items: items.map((i) => ({
-          productId: i.product.id || i.product._id,
+          productId: i.product._id || i.product.id,
           name:      i.product.name,
           size:      i.size,
           quantity:  i.quantity,
@@ -284,7 +287,7 @@ export default function Checkout() {
     try {
       const orderPayload = {
         items: items.map((i) => ({
-          productId: i.product.id || i.product._id,
+          productId: i.product._id || i.product.id,
           name:      i.product.name,
           size:      i.size,
           quantity:  i.quantity,
@@ -318,7 +321,7 @@ export default function Checkout() {
     return handlePayment();
   };
 
-  if (success) return <SuccessScreen orderNumber={orderNumber} isCOD={paymentMethod === 'cod'} />;
+  if (success) return <SuccessScreen orderNumber={orderNumber} isCOD={paymentMethod === 'cod'} total={total} />;
   if (items.length === 0) { navigate('/cart'); return null; }
 
   return (

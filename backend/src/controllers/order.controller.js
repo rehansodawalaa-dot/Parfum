@@ -28,6 +28,11 @@ const createOrder = async (req, res, next) => {
       if (product.stock < item.quantity) {
         return res.status(400).json({ success: false, message: `Only ${product.stock} units of "${product.name}" are in stock.` });
       }
+
+      // Determine price for the selected size if sizePricing is configured
+      const matchedSizePricing = product.sizePricing?.find((sp) => sp.size === item.size);
+      const itemPrice = matchedSizePricing ? matchedSizePricing.price : product.price;
+
       orderItems.push({
         product:  product._id,
         name:     product.name,
@@ -35,9 +40,9 @@ const createOrder = async (req, res, next) => {
         image:    product.images?.[0] || '',
         size:     item.size,
         quantity: item.quantity,
-        price:    product.price,
+        price:    itemPrice,
       });
-      subtotal += product.price * item.quantity;
+      subtotal += itemPrice * item.quantity;
     }
 
     // ── Apply coupon ────────────────────────────────────────────────────────
@@ -76,6 +81,12 @@ const createOrder = async (req, res, next) => {
 
     // Create Razorpay order
     const razorpay = require('../config/razorpay');
+    if (!razorpay) {
+      return res.status(503).json({
+        success: false,
+        message: 'Payment service is temporarily unavailable. Please choose Cash on Delivery or contact support.',
+      });
+    }
     const rzpOrder = await razorpay.orders.create({
       amount:   total * 100, // paise
       currency: 'INR',
@@ -404,6 +415,11 @@ const createCODOrder = async (req, res, next) => {
       if (product.stock < item.quantity) {
         return res.status(400).json({ success: false, message: `Only ${product.stock} units of "${product.name}" are in stock.` });
       }
+
+      // Determine price for the selected size if sizePricing is configured
+      const matchedSizePricing = product.sizePricing?.find((sp) => sp.size === item.size);
+      const itemPrice = matchedSizePricing ? matchedSizePricing.price : product.price;
+
       orderItems.push({
         product:  product._id,
         name:     product.name,
@@ -411,9 +427,9 @@ const createCODOrder = async (req, res, next) => {
         image:    product.images?.[0] || '',
         size:     item.size,
         quantity: item.quantity,
-        price:    product.price,
+        price:    itemPrice,
       });
-      subtotal += product.price * item.quantity;
+      subtotal += itemPrice * item.quantity;
     }
 
     // Apply coupon

@@ -185,13 +185,15 @@ export default function ReviewSection({ product }) {
     staleTime: 60_000,
   });
 
+  const currentUserId = user?._id || user?.id;
+
   // Fetch user's delivered orders for this product
   const { data: ordersData } = useQuery({
-    queryKey: ['my-orders-for-review', user?.id],
+    queryKey: ['my-orders-for-review', currentUserId],
     queryFn: () => api.get('/orders/my').then((r) =>
       r.data.orders.filter((o) => o.status === 'delivered' && o.items.some((i) => (i.product?._id || i.product) === productId))
     ),
-    enabled: isAuthenticated && !!productId && !user?.id?.startsWith('demo-'),
+    enabled: isAuthenticated && !!productId && !currentUserId?.startsWith('demo-'),
   });
 
   const deleteMutation = useMutation({

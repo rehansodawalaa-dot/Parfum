@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag, ZoomIn, Minus, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -139,6 +139,12 @@ export default function ProductDetail() {
   const [qty, setQty]         = useState(1);
   const [activeTab, setActiveTab] = useState('description');
 
+  useEffect(() => {
+    if (availableSizes.length && !availableSizes.some((s) => s.size === selectedSize)) {
+      setSelectedSize(availableSizes[availableSizes.length - 1]?.size || availableSizes[0]?.size || '100ml');
+    }
+  }, [availableSizes, selectedSize]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-cream pt-20">
@@ -179,7 +185,7 @@ export default function ProductDetail() {
   const handleAddToCart = () => {
     // Pass the product with the price overridden to the selected size's price
     const productWithPrice = { ...product, price: displayPrice, originalPrice: displayOriginal };
-    for (let i = 0; i < qty; i++) addItem(productWithPrice, selectedSize);
+    addItem(productWithPrice, selectedSize, qty);
     toast.success(`${product.name} (${selectedSize}) added to cart`, {
       style: { background: '#0a0a0a', color: '#faf8f4', border: '1px solid #d4a843' },
     });
