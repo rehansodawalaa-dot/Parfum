@@ -105,7 +105,7 @@ const productSchema = new mongoose.Schema(
       ref: 'User',
     },
   },
-  { timestamps: true }
+  { timestamps: true, suppressReservedKeysWarning: true }
 );
 
 // Auto-generate slug from name if not provided

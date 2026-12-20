@@ -1,0 +1,326 @@
+[
+  {
+    "name": "Noir Absolu",
+    "slug": "noir-absolu",
+    "brand": "Maison Élite",
+    "category": "men",
+    "fragranceType": "woody",
+    "price": 8500,
+    "originalPrice": 10000,
+    "sizes": [
+      "30ml",
+      "50ml",
+      "100ml"
+    ],
+    "images": [
+      "https://images.pexels.com/photos/3738673/pexels-photo-3738673.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/965989/pexels-photo-965989.jpeg?auto=compress&cs=tinysrgb&w=800"
+    ],
+    "notes": {
+      "top": [
+        "Bergamot",
+        "Black Pepper",
+        "Cardamom"
+      ],
+      "middle": [
+        "Oud",
+        "Vetiver",
+        "Leather"
+      ],
+      "base": [
+        "Sandalwood",
+        "Musk",
+        "Amber"
+      ]
+    },
+    "description": "A bold, commanding fragrance that opens with spiced citrus and settles into a rich, smoky oud heart. Noir Absolu is the scent of quiet confidence.",
+    "brandStory": "Maison Élite was founded in Grasse, France in 1987 by master perfumer Étienne Moreau. Every bottle is hand-filled and numbered.",
+    "rating": 4.8,
+    "reviewCount": 124,
+    "isBestSeller": true,
+    "isNew": false
+  },
+  {
+    "name": "Rose Éternelle",
+    "slug": "rose-eternelle",
+    "brand": "Fleur de Paris",
+    "category": "women",
+    "fragranceType": "floral",
+    "price": 7200,
+    "originalPrice": 7200,
+    "sizes": [
+      "30ml",
+      "50ml",
+      "100ml"
+    ],
+    "images": [
+      "https://images.pexels.com/photos/1961795/pexels-photo-1961795.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/2253833/pexels-photo-2253833.jpeg?auto=compress&cs=tinysrgb&w=800"
+    ],
+    "notes": {
+      "top": [
+        "Lychee",
+        "Peach",
+        "Pink Pepper"
+      ],
+      "middle": [
+        "Bulgarian Rose",
+        "Peony",
+        "Jasmine"
+      ],
+      "base": [
+        "White Musk",
+        "Cedarwood",
+        "Vanilla"
+      ]
+    },
+    "description": "An ode to the eternal rose. Delicate yet enduring, Rose Éternelle captures the dewy freshness of a rose garden at dawn.",
+    "brandStory": "Fleur de Paris sources its roses exclusively from the Vallée de la Rose in Bulgaria, harvested by hand each May.",
+    "rating": 4.9,
+    "reviewCount": 218,
+    "isBestSeller": true,
+    "isNew": false
+  },
+  {
+    "name": "Soleil Doré",
+    "slug": "soleil-dore",
+    "brand": "Lumière",
+    "category": "unisex",
+    "fragranceType": "citrus",
+    "price": 6400,
+    "originalPrice": 8000,
+    "sizes": [
+      "50ml",
+      "100ml"
+    ],
+    "images": [
+      "https://images.pexels.com/photos/3059609/pexels-photo-3059609.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/4110101/pexels-photo-4110101.jpeg?auto=compress&cs=tinysrgb&w=800"
+    ],
+    "notes": {
+      "top": [
+        "Sicilian Lemon",
+        "Grapefruit",
+        "Neroli"
+      ],
+      "middle": [
+        "Ylang-Ylang",
+        "Iris",
+        "White Tea"
+      ],
+      "base": [
+        "Vetiver",
+        "Benzoin",
+        "Cashmeran"
+      ]
+    },
+    "description": "Sunlight bottled. A radiant citrus fragrance that evolves into a warm, powdery drydown — perfect for any season.",
+    "brandStory": "Lumière was born from a desire to capture fleeting moments of beauty. Each fragrance is a snapshot of a specific time and place.",
+    "rating": 4.7,
+    "reviewCount": 89,
+    "isBestSeller": false,
+    "isNew": true
+  },
+  {
+    "name": "Velvet Oud",
+    "slug": "velvet-oud",
+    "brand": "Maison Élite",
+    "category": "premium",
+    "fragranceType": "woody",
+    "price": 18500,
+    "originalPrice": 18500,
+    "sizes": [
+      "50ml",
+      "100ml"
+    ],
+    "images": [
+      "https://images.pexels.com/photos/5632399/pexels-photo-5632399.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/3738673/pexels-photo-3738673.jpeg?auto=compress&cs=tinysrgb&w=800"
+    ],
+    "notes": {
+      "top": [
+        "Saffron",
+        "Rose",
+        "Cinnamon"
+      ],
+      "middle": [
+        "Agarwood (Oud)",
+        "Patchouli",
+        "Labdanum"
+      ],
+      "base": [
+        "Ambergris",
+        "Benzoin",
+        "Sandalwood"
+      ]
+    },
+    "description": "The pinnacle of our collection. Velvet Oud uses rare Cambodian agarwood aged for over a decade, resulting in an unparalleled depth and complexity.",
+    "brandStory": "Maison Élite was founded in Grasse, France in 1987 by master perfumer Étienne Moreau. Every bottle is hand-filled and numbered.",
+    "rating": 5,
+    "reviewCount": 47,
+    "isBestSeller": false,
+    "isNew": false
+  },
+  {
+    "name": "Jardin Blanc",
+    "slug": "jardin-blanc",
+    "brand": "Fleur de Paris",
+    "category": "women",
+    "fragranceType": "floral",
+    "price": 5900,
+    "originalPrice": 5900,
+    "sizes": [
+      "30ml",
+      "50ml",
+      "100ml"
+    ],
+    "images": [
+      "https://images.pexels.com/photos/2253833/pexels-photo-2253833.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/1961795/pexels-photo-1961795.jpeg?auto=compress&cs=tinysrgb&w=800"
+    ],
+    "notes": {
+      "top": [
+        "Aldehydes",
+        "Bergamot",
+        "Green Leaves"
+      ],
+      "middle": [
+        "Gardenia",
+        "Tuberose",
+        "Lily of the Valley"
+      ],
+      "base": [
+        "Musk",
+        "Oakmoss",
+        "Tonka Bean"
+      ]
+    },
+    "description": "A walk through a white garden in full bloom. Clean, luminous, and effortlessly elegant.",
+    "brandStory": "Fleur de Paris sources its roses exclusively from the Vallée de la Rose in Bulgaria, harvested by hand each May.",
+    "rating": 4.6,
+    "reviewCount": 156,
+    "isBestSeller": false,
+    "isNew": true
+  },
+  {
+    "name": "Bois Sacré",
+    "slug": "bois-sacre",
+    "brand": "Lumière",
+    "category": "unisex",
+    "fragranceType": "woody",
+    "price": 9800,
+    "originalPrice": 12000,
+    "sizes": [
+      "50ml",
+      "100ml"
+    ],
+    "images": [
+      "https://images.pexels.com/photos/4110101/pexels-photo-4110101.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/3059609/pexels-photo-3059609.jpeg?auto=compress&cs=tinysrgb&w=800"
+    ],
+    "notes": {
+      "top": [
+        "Juniper Berry",
+        "Elemi",
+        "Pink Pepper"
+      ],
+      "middle": [
+        "Cedarwood",
+        "Guaiac Wood",
+        "Incense"
+      ],
+      "base": [
+        "Labdanum",
+        "Vetiver",
+        "Castoreum"
+      ]
+    },
+    "description": "Sacred woods from four continents converge in this meditative, grounding fragrance. Wear it as armour or as prayer.",
+    "brandStory": "Lumière was born from a desire to capture fleeting moments of beauty. Each fragrance is a snapshot of a specific time and place.",
+    "rating": 4.8,
+    "reviewCount": 73,
+    "isBestSeller": true,
+    "isNew": false
+  },
+  {
+    "name": "Aqua Impériale",
+    "slug": "aqua-imperiale",
+    "brand": "Maison Élite",
+    "category": "men",
+    "fragranceType": "citrus",
+    "price": 7600,
+    "originalPrice": 7600,
+    "sizes": [
+      "30ml",
+      "50ml",
+      "100ml"
+    ],
+    "images": [
+      "https://images.pexels.com/photos/965989/pexels-photo-965989.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/3738673/pexels-photo-3738673.jpeg?auto=compress&cs=tinysrgb&w=800"
+    ],
+    "notes": {
+      "top": [
+        "Yuzu",
+        "Mandarin",
+        "Sea Salt"
+      ],
+      "middle": [
+        "Aquatic Notes",
+        "Geranium",
+        "Lavender"
+      ],
+      "base": [
+        "Driftwood",
+        "Ambrette",
+        "White Musk"
+      ]
+    },
+    "description": "Crisp, marine, and effortlessly refined. Aqua Impériale is the scent of a Mediterranean morning.",
+    "brandStory": "Maison Élite was founded in Grasse, France in 1987 by master perfumer Étienne Moreau. Every bottle is hand-filled and numbered.",
+    "rating": 4.5,
+    "reviewCount": 92,
+    "isBestSeller": false,
+    "isNew": false
+  },
+  {
+    "name": "Ambre Royal",
+    "slug": "ambre-royal",
+    "brand": "Lumière",
+    "category": "premium",
+    "fragranceType": "oriental",
+    "price": 14200,
+    "originalPrice": 16000,
+    "sizes": [
+      "50ml",
+      "100ml"
+    ],
+    "images": [
+      "https://images.pexels.com/photos/5632399/pexels-photo-5632399.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/4110101/pexels-photo-4110101.jpeg?auto=compress&cs=tinysrgb&w=800"
+    ],
+    "notes": {
+      "top": [
+        "Bergamot",
+        "Cardamom",
+        "Coriander"
+      ],
+      "middle": [
+        "Amber",
+        "Rose",
+        "Jasmine"
+      ],
+      "base": [
+        "Benzoin",
+        "Vanilla",
+        "Musk"
+      ]
+    },
+    "description": "Warm, opulent, and deeply sensual. Ambre Royal is a golden embrace that lingers long after you leave the room.",
+    "brandStory": "Lumière was born from a desire to capture fleeting moments of beauty. Each fragrance is a snapshot of a specific time and place.",
+    "rating": 4.9,
+    "reviewCount": 61,
+    "isBestSeller": true,
+    "isNew": false
+  }
+]

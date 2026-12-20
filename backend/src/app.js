@@ -1,12 +1,10 @@
-const express = require('express');
+﻿const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
-
 const authRoutes    = require('./routes/auth.routes');
 const userRoutes    = require('./routes/user.routes');
-const paymentRoutes = require('./routes/payment.routes');
 const adminRoutes   = require('./routes/admin.routes');
 const productRoutes = require('./routes/product.routes');
 const orderRoutes   = require('./routes/order.routes');
@@ -20,15 +18,19 @@ const { errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
 
-// ── Security headers ──────────────────────────────────────────────────────────
+// Trust the first proxy hop (required on Hostinger/Vercel/Render so that
+// express-rate-limit reads the real client IP from X-Forwarded-For instead of
+// the shared proxy IP).
+app.set('trust proxy', 1);
+
+// -- Security headers ---------------------------------------------------------
 app.use(helmet());
 
-// ── CORS ──────────────────────────────────────────────────────────────────────
+// -- CORS ---------------------------------------------------------------------
 const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || 'http://localhost:5173')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
-
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -41,19 +43,19 @@ app.use(
   })
 );
 
-// ── Logging ───────────────────────────────────────────────────────────────────
+// -- Logging ------------------------------------------------------------------
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('combined'));
 }
 
-// ── Webhook route MUST come before express.json() so raw body is preserved ───
+// -- Webhook route MUST come before express.json() so raw body is preserved ----
 app.use('/api/webhooks', webhookRoutes);
 
-// ── Body parsing ──────────────────────────────────────────────────────────────
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+// -- Body parsing -------------------------------------------------------------
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
-// ── Global rate limiter ───────────────────────────────────────────────────────
+// -- Global rate limiter ------------------------------------------------------
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 200,
@@ -63,17 +65,18 @@ const globalLimiter = rateLimit({
 });
 app.use('/api/', globalLimiter);
 
-// ── Auth rate limiter (stricter) ──────────────────────────────────────────────
+// -- Auth rate limiter (stricter) ---------------------------------------------
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 50,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: { success: false, message: 'Too many auth attempts, please try again later.' },
 });
 
-// ── Routes ────────────────────────────────────────────────────────────────────
+// -- Routes -------------------------------------------------------------------
 app.use('/api/auth',     authLimiter, authRoutes);
 app.use('/api/users',    userRoutes);
-app.use('/api/payments', paymentRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders',   orderRoutes);
 app.use('/api/reviews',  reviewRoutes);
@@ -83,13 +86,13 @@ app.use('/api/admin',    adminRoutes);
 app.use('/api/coupons',  couponRoutes);
 app.use('/api/upload',   uploadRoutes);
 
-// ── Health check ──────────────────────────────────────────────────────────────
+// -- Health check -------------------------------------------------------------
 app.get('/health', (_req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 
-// ── 404 ───────────────────────────────────────────────────────────────────────
+// -- 404 ----------------------------------------------------------------------
 app.use((_req, res) => res.status(404).json({ success: false, message: 'Route not found' }));
 
-// ── Global error handler ──────────────────────────────────────────────────────
+// -- Global error handler -----------------------------------------------------
 app.use(errorHandler);
 
 module.exports = app;

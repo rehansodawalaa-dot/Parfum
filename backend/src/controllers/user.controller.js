@@ -1,26 +1,24 @@
-const User        = require('../models/User');
-const Transaction = require('../models/Transaction');
-const Order       = require('../models/Order');
-const bcrypt      = require('bcryptjs');
+const User   = require('../models/User');
+const Order  = require('../models/Order');
+const bcrypt = require('bcryptjs');
 
 /**
  * GET /api/users/dashboard
- * Returns the current user's profile + transaction summary.
+ * Returns the current user's profile + order summary.
  */
 const getDashboard = async (req, res, next) => {
   try {
-    const [transactions, totalSpent, orderCount] = await Promise.all([
-      Transaction.find({ user: req.user._id })
+    const [recentOrders, totalSpent, paidOrderCount] = await Promise.all([
+      Order.find({ user: req.user._id })
         .sort({ createdAt: -1 })
         .limit(10)
-        .select('razorpayOrderId amount currency plan status createdAt'),
-      Transaction.aggregate([
-        { $match: { user: req.user._id, status: 'paid' } },
-        { $group: { _id: null, total: { $sum: '$amount' } } },
+        .select('orderNumber razorpayOrderId total paymentStatus status createdAt'),
+      Order.aggregate([
+        { $match: { user: req.user._id, paymentStatus: 'paid' } },
+        { $group: { _id: null, total: { $sum: '$total' } } },
       ]),
       Order.countDocuments({ user: req.user._id, paymentStatus: 'paid' }),
     ]);
-
     res.json({
       success: true,
       user: {
@@ -32,7 +30,6 @@ const getDashboard = async (req, res, next) => {
         phone:            req.user.phone,
         phoneNumber:      req.user.phoneNumber,
         country:          req.user.country,
-        plan:             req.user.plan,
         referralCode:     req.user.referralCode,
         referralCount:    req.user.referralCount,
         dataSaverEnabled: req.user.dataSaverEnabled,
@@ -40,11 +37,18 @@ const getDashboard = async (req, res, next) => {
         lastLogin:        req.user.lastLogin,
       },
       stats: {
-        totalSpentPaise:  totalSpent[0]?.total || 0,
-        transactionCount: transactions.length,
-        orderCount,
+        totalSpentPaise:  (totalSpent[0]?.total || 0) * 100,
+        transactionCount: paidOrderCount,
+        orderCount:       paidOrderCount,
       },
-      recentTransactions: transactions,
+      recentTransactions: recentOrders.map((o) => ({
+        _id:             o._id,
+        orderNumber:     o.orderNumber,
+        razorpayOrderId: o.razorpayOrderId,
+        amount:          o.total * 100,
+        status:          o.paymentStatus,
+        createdAt:        o.createdAt,
+      })),
     });
   } catch (err) {
     next(err);
@@ -60,13 +64,11 @@ const updateProfile = async (req, res, next) => {
     const allowed = ['name', 'firstName', 'lastName', 'phone', 'phoneNumber', 'country'];
     const update  = {};
     allowed.forEach((k) => { if (req.body[k] !== undefined) update[k] = req.body[k]; });
-
     const user = await User.findByIdAndUpdate(
       req.user._id,
       update,
       { new: true, runValidators: true }
     );
-
     res.json({
       success: true,
       user: {
@@ -78,6 +80,7 @@ const updateProfile = async (req, res, next) => {
         phone:       user.phone,
         phoneNumber: user.phoneNumber,
         country:     user.country,
+        referralCode: user.referralCode,
       },
     });
   } catch (err) {
@@ -94,13 +97,11 @@ const updateSettings = async (req, res, next) => {
     const { dataSaverEnabled } = req.body;
     const update = {};
     if (dataSaverEnabled !== undefined) update.dataSaverEnabled = Boolean(dataSaverEnabled);
-
     const user = await User.findByIdAndUpdate(
       req.user._id,
       update,
       { new: true, runValidators: true }
     );
-
     res.json({
       success: true,
       message: 'Settings updated.',
@@ -113,12 +114,11 @@ const updateSettings = async (req, res, next) => {
 
 /**
  * PATCH /api/users/change-password
- * Requires current password, then updates to new password.
+ * Requires current password, then updates to a new one.
  */
 const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword, confirmPassword } = req.body;
-
     if (!currentPassword || !newPassword || !confirmPassword) {
       return res.status(400).json({ success: false, message: 'All fields are required.' });
     }
@@ -131,16 +131,13 @@ const changePassword = async (req, res, next) => {
         message: 'Password must be at least 8 characters and include uppercase, lowercase, and a number.',
       });
     }
-
     const user = await User.findById(req.user._id).select('+password');
     const isMatch = await user.comparePassword(currentPassword);
     if (!isMatch) {
       return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
     }
-
     user.password = newPassword;
     await user.save();
-
     res.json({ success: true, message: 'Password updated successfully.' });
   } catch (err) {
     next(err);

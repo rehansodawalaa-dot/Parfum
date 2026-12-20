@@ -626,7 +626,7 @@ function AnalyticsTab() {
         const res = await api.get('/admin/analytics');
         return res.data.analytics;
       } catch {
-        return { totalUsers: 128, activeUsers: 112, totalRevenueINR: 284500, planBreakdown: [], revenueByDay: [] };
+        return { totalUsers: 0, activeUsers: 0, totalOrders: 0, totalRevenueINR: 0, revenueByDay: [], statusBreakdown: [] };
       }
     },
   });
@@ -640,7 +640,7 @@ function AnalyticsTab() {
           { label: 'Total Users',   value: data.totalUsers,                    icon: Users,       color: 'text-indigo-500' },
           { label: 'Active Users',  value: data.activeUsers,                   icon: UserCheck,   color: 'text-green-500' },
           { label: 'Total Revenue', value: `₹${(data.totalRevenueINR||0).toLocaleString('en-IN')}`, icon: IndianRupee, color: 'text-gold-500' },
-          { label: 'Paid Users',    value: data.planBreakdown?.filter(p=>p._id!=='free').reduce((s,p)=>s+p.count,0)||0, icon: TrendingUp, color: 'text-purple-500' },
+          { label: 'Orders',       value: data.totalOrders ?? 0,                 icon: TrendingUp,   color: 'text-purple-500' },
         ].map((k) => (
           <div key={k.label} className="bg-white border border-stone-100 p-5">
             <k.icon size={20} className={`${k.color} mb-3`} />
@@ -659,14 +659,14 @@ function AnalyticsTab() {
                 <tr className="text-stone-400 text-xs font-sans font-medium tracking-widest uppercase border-b border-stone-100">
                   <th className="text-left pb-2">Date</th>
                   <th className="text-right pb-2">Revenue</th>
-                  <th className="text-right pb-2">Transactions</th>
+                  <th className="text-right pb-2">Orders</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-50">
                 {data.revenueByDay.map((d) => (
                   <tr key={d._id} className="text-stone-600">
                     <td className="py-2 font-sans">{d._id}</td>
-                    <td className="py-2 text-right font-sans font-medium text-obsidian">₹{(d.revenue/100).toLocaleString('en-IN')}</td>
+                    <td className="py-2 text-right font-sans font-medium text-obsidian">₹{(d.revenue||0).toLocaleString('en-IN')}</td>
                     <td className="py-2 text-right font-sans text-stone-400">{d.count}</td>
                   </tr>
                 ))}

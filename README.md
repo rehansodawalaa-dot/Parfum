@@ -70,6 +70,10 @@ npm run dev                   # http://localhost:5000
 | `RAZORPAY_KEY_SECRET` | From Razorpay dashboard (keep secret) |
 | `RAZORPAY_WEBHOOK_SECRET` | Set in Razorpay dashboard → Webhooks |
 | `FRONTEND_URL` | For CORS (e.g. `https://yoursite.vercel.app`) |
+| `ADMIN_EMAIL` | Store owner email — gets the `admin` role automatically |
+| `ADMIN_PASSWORD` | Optional — used by `npm run seed` to create the admin account |
+| `CLOUDINARY_*` | Cloudinary credentials for product image uploads |
+| `BREVO_SMTP_USER` / `BREVO_SMTP_KEY` | Brevo SMTP credentials for order/reset emails |
 
 ---
 
@@ -93,17 +97,29 @@ npm run dev                   # http://localhost:5000
 
 ```
 User clicks Pay
-  → POST /api/payments/create-order   (backend creates Razorpay order)
+  → POST /api/orders/create           (backend prices cart + creates Razorpay order)
   → Razorpay Checkout opens in browser
   → User pays (UPI / card / net banking)
   → handler() fires with payment IDs
-  → POST /api/payments/verify         (backend verifies HMAC signature)
+  → POST /api/orders/verify          (backend verifies HMAC signature)
   → Razorpay webhook fires            (authoritative confirmation)
-  → POST /api/webhooks/razorpay       (backend verifies webhook signature)
-  → User plan / order status updated
+  → POST /api/webhooks/razorpay      (backend verifies webhook signature)
+  → Order marked paid, stock deducted, coupon counted, emails sent
 ```
 
-All payment logic is transparent — no hidden charges, no dark patterns.
+Cash on Delivery is also supported (`POST /api/orders/cod`) and notifies both
+the customer and the store admin by email.
+
+## Seeding the Database
+
+```bash
+cd backend
+npm run seed        # upserts products + starter coupons, bootstraps admin
+```
+
+Product source: `backend/src/data/products.json`; coupons created: `WELCOME10`,
+`FLAT500`. Set `ADMIN_EMAIL` / `ADMIN_PASSWORD` (env or CLI flags) to create or
+promote the admin account.
 
 ---
 

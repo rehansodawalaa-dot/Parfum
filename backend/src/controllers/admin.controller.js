@@ -1,5 +1,5 @@
 const User          = require('../models/User');
-const Transaction   = require('../models/Transaction');
+const Order         = require('../models/Order');
 const Review        = require('../models/Review');
 const SupportTicket = require('../models/SupportTicket');
 
@@ -11,12 +11,10 @@ const getUsers = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, parseInt(req.query.limit) || 20);
     const skip = (page - 1) * limit;
-
     const [users, total] = await Promise.all([
       User.find().sort({ createdAt: -1 }).skip(skip).limit(limit).select('-password'),
       User.countDocuments(),
     ]);
-
     res.json({ success: true, total, page, limit, users });
   } catch (err) {
     next(err);
@@ -25,23 +23,34 @@ const getUsers = async (req, res, next) => {
 
 /**
  * GET /api/admin/transactions
+ * Payment history built from paid/attempted orders — the store's source of
+ * truth for money movement (COD included once delivered/paid).
  */
 const getTransactions = async (req, res, next) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, parseInt(req.query.limit) || 20);
     const skip = (page - 1) * limit;
-
-    const [transactions, total] = await Promise.all([
-      Transaction.find()
+    const filter = { paymentMethod: 'razorpay' };
+    const [orders, total] = await Promise.all([
+      Order.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('user', 'name email plan')
-        .select('-razorpaySignature'),
-      Transaction.countDocuments(),
+        .populate('user', 'name email')
+        .select('orderNumber user razorpayOrderId razorpayPaymentId total paymentStatus status createdAt'),
+      Order.countDocuments(filter),
     ]);
-
+    const transactions = orders.map((o) => ({
+      _id:             o._id,
+      orderNumber:     o.orderNumber,
+      user:            o.user,
+      razorpayOrderId: o.razorpayOrderId,
+      razorpayPaymentId: o.razorpayPaymentId,
+      amount:          o.total * 100, // paise, matches legacy shape
+      status:          o.paymentStatus,
+      createdAt:        o.createdAt,
+    }));
     res.json({ success: true, total, page, limit, transactions });
   } catch (err) {
     next(err);
@@ -50,6 +59,7 @@ const getTransactions = async (req, res, next) => {
 
 /**
  * GET /api/admin/analytics
+ * Store analytics: users, orders and revenue (rupees) from the orders collection.
  */
 const getAnalytics = async (req, res, next) => {
   try {
@@ -57,9 +67,12 @@ const getAnalytics = async (req, res, next) => {
       totalUsers,
       activeUsers,
       dataSaverUsers,
-      totalRevenuePaise,
-      planBreakdown,
+      totalOrders,
+      paidOrders,
+      codPendingOrders,
+      totalRevenue,
       revenueByDay,
+      statusBreakdown,
       countryBreakdown,
       openTickets,
       resolvedTickets,
@@ -67,24 +80,27 @@ const getAnalytics = async (req, res, next) => {
       User.countDocuments(),
       User.countDocuments({ isActive: true }),
       User.countDocuments({ dataSaverEnabled: true }),
-      Transaction.aggregate([
-        { $match: { status: 'paid' } },
-        { $group: { _id: null, total: { $sum: '$amount' } } },
+      Order.countDocuments(),
+      Order.countDocuments({ paymentStatus: 'paid' }),
+      Order.countDocuments({ paymentMethod: 'cod', paymentStatus: 'pending' }),
+      Order.aggregate([
+        { $match: { paymentStatus: 'paid' } },
+        { $group: { _id: null, total: { $sum: '$total' } } },
       ]),
-      User.aggregate([
-        { $group: { _id: '$plan', count: { $sum: 1 } } },
-      ]),
-      Transaction.aggregate([
-        { $match: { status: 'paid' } },
+      Order.aggregate([
+        { $match: { paymentStatus: 'paid' } },
         {
           $group: {
             _id:     { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-            revenue: { $sum: '$amount' },
+            revenue: { $sum: '$total' },
             count:   { $sum: 1 },
           },
         },
         { $sort: { _id: -1 } },
         { $limit: 30 },
+      ]),
+      Order.aggregate([
+        { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
       User.aggregate([
         { $match: { country: { $ne: '' } } },
@@ -95,15 +111,17 @@ const getAnalytics = async (req, res, next) => {
       SupportTicket.countDocuments({ status: 'open' }),
       SupportTicket.countDocuments({ status: 'resolved' }),
     ]);
-
     res.json({
       success: true,
       analytics: {
         totalUsers,
         activeUsers,
         dataSaverUsers,
-        totalRevenueINR:  (totalRevenuePaise[0]?.total || 0) / 100,
-        planBreakdown,
+        totalOrders,
+        paidOrders,
+        codPendingOrders,
+        totalRevenueINR: totalRevenue[0]?.total || 0,
+        statusBreakdown,
         revenueByDay,
         countryBreakdown,
         support: { openTickets, resolvedTickets },
@@ -121,10 +139,8 @@ const toggleUserActive = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
-
     user.isActive = !user.isActive;
     await user.save({ validateBeforeSave: false });
-
     res.json({ success: true, message: `User ${user.isActive ? 'activated' : 'deactivated'}.`, isActive: user.isActive });
   } catch (err) {
     next(err);

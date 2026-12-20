@@ -1,47 +1,53 @@
-const nodemailer = require('nodemailer');
+﻿const nodemailer = require('nodemailer');
 
 /**
  * Returns a configured nodemailer transporter.
- * Supports Gmail (via App Password) or any SMTP provider.
+ * Uses Brevo (formerly Sendinblue) SMTP by default.
+ * Set BREVO_SMTP_USER and BREVO_SMTP_KEY in your .env to enable.
  * Falls back gracefully if env vars are missing.
  */
 function createTransporter() {
-  const { EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS } = process.env;
+  const user = process.env.BREVO_SMTP_USER || process.env.EMAIL_USER;
+  const pass = process.env.BREVO_SMTP_KEY  || process.env.EMAIL_PASS;
+  const host = process.env.EMAIL_HOST || 'smtp-relay.brevo.com';
+  const port = Number(process.env.EMAIL_PORT) || 587;
 
-  if (!EMAIL_USER || !EMAIL_PASS) {
-    console.warn('[Mailer] EMAIL_USER or EMAIL_PASS not set — emails will not be sent.');
+  if (!user || !pass) {
+    console.warn('[Mailer] BREVO_SMTP_USER / BREVO_SMTP_KEY not set — emails will not be sent.');
     return null;
   }
-
   return nodemailer.createTransport({
-    host:   EMAIL_HOST || 'smtp.gmail.com',
-    port:   Number(EMAIL_PORT) || 587,
-    secure: Number(EMAIL_PORT) === 465,
-    auth: {
-      user: EMAIL_USER,
-      pass: EMAIL_PASS,   // Gmail: use an App Password, not your account password
-    },
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
   });
 }
 
 /**
  * Send an email. Silently logs errors so a mail failure never crashes the server.
+ * Resolves to false when email is not configured (so callers can skip cleanly).
  * @param {{ to: string, subject: string, html: string, text?: string }} opts
  */
 async function sendMail({ to, subject, html, text }) {
+  if (!to) return false;
   const transporter = createTransporter();
-  if (!transporter) return;
-
+  if (!transporter) return false;
+  const fromName  = process.env.EMAIL_FROM_NAME  || 'J Raph Streach';
+  const fromEmail = process.env.EMAIL_FROM_ADDRESS || process.env.BREVO_SMTP_USER || process.env.EMAIL_USER;
   try {
     await transporter.sendMail({
-      from: `"J Raph Streach" <${process.env.EMAIL_USER}>`,
+      from: `"${fromName}" <${fromEmail}>`,
       to,
       subject,
       text: text || subject,
       html,
     });
+    console.log(`[Mailer] Email sent to ${to} — "${subject}"`);
+    return true;
   } catch (err) {
     console.error('[Mailer] Failed to send email:', err.message);
+    return false;
   }
 }
 

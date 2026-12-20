@@ -135,20 +135,41 @@ Trigger a redeploy. This ensures CORS only allows your real domain.
 4. Select events:
    - ✅ `payment.captured`
    - ✅ `payment.failed`
-   - ✅ `refund.created`
+   - ✅ `order.paid`
+   - ✅ `refund.processed`
 5. Set a **Secret** — copy it and add it as `RAZORPAY_WEBHOOK_SECRET` in your backend env vars
 6. Save
 
 ---
 
-## Step 6 — Create Admin Account
+## Step 6 — Seed the Database (Products + Coupons)
 
-After your first signup on the live site:
+Run once from the repo root so the live store has a catalogue:
 
-1. Go to MongoDB Atlas → **Browse Collections** → `parfumdb` → `users`
-2. Find your user document
-3. Change `"role": "user"` → `"role": "admin"`
-4. Save
+```bash
+cd backend
+# Use the production MONGODB_URI when seeding the live database
+MONGODB_URI="<your-atlas-uri>" npm run seed
+```
+
+This upserts all products from `backend/src/data/products.json` and creates the
+starter coupons `WELCOME10` and `FLAT500` (existing documents are never deleted).
+Products can then be edited from the admin panel.
+
+---
+
+## Step 7 — Create the Admin Account
+
+Set `ADMIN_EMAIL` in the backend env vars to the store owner's email. Any user
+who signs up or logs in with that email is granted the `admin` role
+automatically, so the `/admin` panel becomes reachable.
+
+To create the admin account up front (with a password), run:
+
+```bash
+cd backend
+MONGODB_URI="<your-atlas-uri>" ADMIN_EMAIL="you@example.com" ADMIN_PASSWORD="YourPassword1" npm run seed
+```
 
 ---
 
@@ -183,8 +204,8 @@ When ready for real payments:
 
 **Razorpay checkout not opening:**
 - Check browser console for errors
-- Make sure `VITE_RAZORPAY_KEY_ID` is set in frontend env vars
-- Make sure the backend `/api/payments/create-order` endpoint is reachable
+- Make sure `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` are set on the backend — the frontend gets the public key from `/api/orders/create`
+- Test with a card from https://razorpay.com/docs/payments/test-card/
 
 **MongoDB connection refused:**
 - Go to Atlas → Network Access → confirm `0.0.0.0/0` is added
@@ -195,3 +216,14 @@ When ready for real payments:
 ## Auto-deploy on Git Push
 
 Once connected, every push to `main` triggers an automatic rebuild and redeploy on Hostinger — no manual steps needed.
+
+---
+
+## Keeping Secrets Safe
+
+`hostinger-backend.env` is a **local-only** reference copy of production env vars.
+It is git-ignored — never commit it. If any secret (MongoDB password, JWT secret,
+Cloudinary/Razorpay keys) ever lands in git history, rotate it immediately:
+Atlas (database user password), Cloudinary (API secret), Razorpay (regenerate key pair),
+and a fresh `JWT_SECRET`.
+

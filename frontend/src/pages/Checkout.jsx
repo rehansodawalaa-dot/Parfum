@@ -9,7 +9,6 @@ import { formatPrice } from '../utils/format';
 import SEO from '../components/SEO';
 
 const TAX_RATE = 0.18;
-
 const INITIAL_ADDRESS = {
   fullName: '', phone: '', email: '',
   line1: '', line2: '', city: '', state: '', pincode: '',
@@ -47,7 +46,7 @@ function AddressForm({ address, onChange, errors }) {
   );
 }
 
-/* ── Order summary ────────────────────────────────────────────────────────── */
+/* ── Order summary ───────────────────────────────────────────────────────── */
 function OrderSummary({ items, subtotal, tax, shipping, discount, coupon, total }) {
   return (
     <div className="bg-white border border-stone-100 p-6 sticky top-24">
@@ -94,6 +93,9 @@ function OrderSummary({ items, subtotal, tax, shipping, discount, coupon, total 
         {discount > 0 && (
           <p className="text-xs text-green-600 font-sans">You save {formatPrice(discount)} with coupon</p>
         )}
+        <p className="text-[10px] text-stone-400 font-sans pt-1">
+          Final amount is confirmed by the server at payment time.
+        </p>
       </div>
     </div>
   );
@@ -114,7 +116,7 @@ function SuccessScreen({ orderNumber, isCOD, total }) {
           </p>
         ) : (
           <p className="text-stone-500 font-sans mb-2">
-            Thank you for your purchase. We'll send a confirmation to your email.
+            Thank you for your purchase. We've sent a confirmation to your email.
           </p>
         )}
         {orderNumber && (
@@ -140,7 +142,7 @@ function SuccessScreen({ orderNumber, isCOD, total }) {
   );
 }
 
-/* ── Razorpay loader ──────────────────────────────────────────────────────── */
+/* ── Razorpay loader ───────────────────────────────────────────────────────── */
 const loadRazorpay = () =>
   new Promise((resolve) => {
     if (window.Razorpay) return resolve(true);
@@ -154,7 +156,7 @@ const loadRazorpay = () =>
 /* ── Page ─────────────────────────────────────────────────────────────────── */
 export default function Checkout() {
   const navigate  = useNavigate();
-  const location  = useLocation();
+  const location   = useLocation();
   const { items, clearCart } = useCartStore();
   const { user, isAuthenticated } = useAuthStore();
 
@@ -193,71 +195,73 @@ export default function Checkout() {
     return Object.keys(e).length === 0;
   };
 
+  const buildOrderPayload = () => ({
+    items: items.map((i) => ({
+      productId: i.product._id || i.product.id,
+      name:      i.product.name,
+      size:       i.size,
+      quantity:   i.quantity,
+    })),
+    shippingAddress: {
+      fullName: address.fullName,
+      phone:    address.phone.replace(/\s/g, ''),
+      email:    address.email,
+      line1:    address.line1,
+      line2:    address.line2,
+      city:     address.city,
+      state:    address.state,
+      pincode:  address.pincode,
+    },
+    // Backend re-validates the coupon server-side
+    couponCode: coupon?.code || '',
+  });
+
+  const requireLogin = () => {
+    if (isAuthenticated) return true;
+    toast.error('Please log in to place an order.');
+    navigate('/login', { state: { from: '/checkout' } });
+    return false;
+  };
+
+  /* ── Online payment (Razorpay) ── */
   const handlePayment = async () => {
     if (!validate()) return;
     if (items.length === 0) { toast.error('Your cart is empty.'); return; }
-
+    if (!requireLogin()) return;
     setLoading(true);
     try {
-      const loaded = await loadRazorpay();      if (!loaded) { toast.error('Could not load payment gateway. Check your connection.'); setLoading(false); return; }
-
-      const orderPayload = {
-        items: items.map((i) => ({
-          productId: i.product._id || i.product.id,
-          name:      i.product.name,
-          size:      i.size,
-          quantity:  i.quantity,
-        })),
-        shippingAddress: {
-          fullName: address.fullName,
-          phone:    address.phone.replace(/\s/g, ''),
-          email:    address.email,
-          line1:    address.line1,
-          line2:    address.line2,
-          city:     address.city,
-          state:    address.state,
-          pincode:  address.pincode,
-        },
-        // Pass coupon code to backend for server-side validation
-        couponCode: coupon?.code || '',
-      };
-
-      let orderData = null;
-      if (isAuthenticated) {
-        try {
-          const { data } = await api.post('/orders/create', orderPayload);
-          orderData = data.order;
-        } catch (err) {
-          if (err.response) throw err;
-        }
+      const loaded = await loadRazorpay();
+      if (!loaded) {
+        toast.error('Could not load payment gateway. Check your connection.');
+        setLoading(false);
+        return;
       }
+      // Server creates the Razorpay order and computes the authoritative amount
+      const { data } = await api.post('/orders/create', buildOrderPayload());
+      const orderData = data.order;
 
       const options = {
-        key:         orderData?.key || import.meta.env.VITE_RAZORPAY_KEY_ID || '',
-        amount:      orderData?.amount || total * 100,
-        currency:    'INR',
+        key:         data.key || import.meta.env.VITE_RAZORPAY_KEY_ID || '',
+        amount:      orderData.amount,
+        currency:    orderData.currency,
         name:        'J Raph Streach',
         description: `Order — ${items.length} item(s)`,
-        order_id:    orderData?.razorpayOrderId,
+        order_id:    orderData.razorpayOrderId,
         prefill:     { name: address.fullName, email: address.email, contact: address.phone },
         notes:       { address: `${address.line1}, ${address.city}` },
         theme:       { color: '#C8991E' },
         handler: async (response) => {
           try {
-            if (isAuthenticated && orderData) {
-              const verifyRes = await api.post('/orders/verify', {
-                razorpay_order_id:   response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature:  response.razorpay_signature,
-              });
-              setOrderNumber(verifyRes.data.order.orderNumber);
-            } else {
-              setOrderNumber('JRS-DEMO-' + Date.now().toString().slice(-6));
-            }
+            const verifyRes = await api.post('/orders/verify', {
+              razorpay_order_id:   response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature:  response.razorpay_signature,
+            });
+            setOrderNumber(verifyRes.data.order.orderNumber);
             clearCart();
             setSuccess(true);
           } catch {
-            toast.error('Payment verification failed. Contact support if amount was deducted.');
+            toast.error('Payment verification failed. Contact support if the amount was deducted.');
             setLoading(false);
           }
         },
@@ -265,7 +269,6 @@ export default function Checkout() {
           ondismiss: () => { toast('Payment cancelled.', { icon: 'ℹ️' }); setLoading(false); },
         },
       };
-
       const rzp = new window.Razorpay(options);
       rzp.on('payment.failed', (r) => {
         toast.error(`Payment failed: ${r.error.description}`);
@@ -278,34 +281,14 @@ export default function Checkout() {
     }
   };
 
+  /* ── Cash on delivery ── */
   const handleCOD = async () => {
     if (!validate()) return;
     if (items.length === 0) { toast.error('Your cart is empty.'); return; }
-    if (!isAuthenticated) { toast.error('Please log in to place an order.'); return; }
-
+    if (!requireLogin()) return;
     setLoading(true);
     try {
-      const orderPayload = {
-        items: items.map((i) => ({
-          productId: i.product._id || i.product.id,
-          name:      i.product.name,
-          size:      i.size,
-          quantity:  i.quantity,
-        })),
-        shippingAddress: {
-          fullName: address.fullName,
-          phone:    address.phone.replace(/\s/g, ''),
-          email:    address.email,
-          line1:    address.line1,
-          line2:    address.line2,
-          city:     address.city,
-          state:    address.state,
-          pincode:  address.pincode,
-        },
-        couponCode: coupon?.code || '',
-      };
-
-      const { data } = await api.post('/orders/cod', orderPayload);
+      const { data } = await api.post('/orders/cod', buildOrderPayload());
       setOrderNumber(data.order.orderNumber);
       clearCart();
       setSuccess(true);
@@ -333,18 +316,14 @@ export default function Checkout() {
             <ArrowLeft size={14} /> Back to Cart
           </Link>
           <h1 className="font-serif text-3xl font-medium text-obsidian mb-8">Checkout</h1>
-
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
             <div className="lg:col-span-3 space-y-6">
               <div className="bg-white border border-stone-100 p-6">
                 <h2 className="font-serif text-xl font-medium text-obsidian mb-6">Delivery Address</h2>
                 <AddressForm address={address} onChange={handleChange} errors={errors} />
               </div>
-
               <div className="bg-white border border-stone-100 p-6">
                 <h2 className="font-serif text-xl font-medium text-obsidian mb-4">Payment Method</h2>
-
-                {/* Method selector */}
                 <div className="grid grid-cols-2 gap-3 mb-5">
                   <button
                     type="button"
@@ -377,8 +356,6 @@ export default function Checkout() {
                     </div>
                   </button>
                 </div>
-
-                {/* Razorpay details */}
                 {paymentMethod === 'razorpay' && (
                   <>
                     <div className="flex items-center gap-3 p-4 bg-stone-50 border border-stone-100">
@@ -399,8 +376,6 @@ export default function Checkout() {
                     </div>
                   </>
                 )}
-
-                {/* COD details */}
                 {paymentMethod === 'cod' && (
                   <div className="bg-amber-50 border border-amber-100 p-4">
                     <p className="font-sans text-sm font-medium text-amber-800 mb-1">Cash on Delivery selected</p>
@@ -410,15 +385,14 @@ export default function Checkout() {
                         'No advance payment required',
                         'Order confirmed immediately after placing',
                       ].map((t) => (
-                        <p key={t} className="text-xs font-sans text-amber-700 flex items-center gap-1.5">
+                        <li key={t} className="text-xs font-sans text-amber-700 flex items-center gap-1.5">
                           <span>✓</span> {t}
-                        </p>
+                        </li>
                       ))}
                     </ul>
                   </div>
                 )}
               </div>
-
               <button onClick={handlePlaceOrder} disabled={loading} className="btn-dark w-full text-base py-4">
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
@@ -427,17 +401,14 @@ export default function Checkout() {
                   </span>
                 ) : paymentMethod === 'cod'
                   ? `Place Order — ${formatPrice(total)} (Pay on Delivery)`
-                  : `Pay ${formatPrice(total)} Securely`
-                }
+                  : `Pay ${formatPrice(total)} Securely`}
               </button>
-
               <p className="text-center text-xs text-stone-400 font-sans">
                 By placing your order you agree to our{' '}
                 <a href="#" className="underline hover:text-obsidian">Terms of Service</a> and{' '}
                 <a href="#" className="underline hover:text-obsidian">Privacy Policy</a>.
               </p>
             </div>
-
             <div className="lg:col-span-2">
               <OrderSummary
                 items={items}

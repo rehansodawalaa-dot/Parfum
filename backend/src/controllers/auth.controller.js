@@ -41,6 +41,13 @@ const signup = async (req, res, next) => {
       }
     }
 
+    // Grant admin role to the configured admin email (bootstraps the first admin)
+    if (
+      process.env.ADMIN_EMAIL &&
+      email.trim().toLowerCase() === String(process.env.ADMIN_EMAIL).trim().toLowerCase()
+    ) {
+      userData.role = 'admin';
+    }
     const user = await User.create(userData);
 
     // Generate referral code for new user
@@ -87,7 +94,16 @@ const login = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Account is deactivated. Contact support.' });
     }
 
+    // Ensure the configured admin email always keeps admin access
+    if (
+      user.role !== 'admin' &&
+      process.env.ADMIN_EMAIL &&
+      user.email === String(process.env.ADMIN_EMAIL).trim().toLowerCase()
+    ) {
+      user.role = 'admin';
+    }
     user.lastLogin = new Date();
+
     await user.save({ validateBeforeSave: false });
 
     const token = signToken(user._id);
@@ -101,7 +117,6 @@ const login = async (req, res, next) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        plan: user.plan,
         referralCode: user.referralCode,
       },
     });

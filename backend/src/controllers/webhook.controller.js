@@ -1,97 +1,104 @@
 const crypto = require('crypto');
-const Transaction = require('../models/Transaction');
-const User = require('../models/User');
+const Order = require('../models/Order');
+const { confirmOrderPayment, statusDefaultMessage } = require('./order.controller');
 
 /**
  * POST /api/webhooks/razorpay
  *
- * Razorpay sends a raw POST with X-Razorpay-Signature header.
- * We MUST use the raw body (Buffer) for HMAC verification — this is why
- * this route is registered BEFORE express.json() in app.js.
+ * Razorpay sends a raw POST with an X-Razorpay-Signature header. The HMAC must
+ * be computed over the raw body, which is why this route is mounted BEFORE
+ * express.json() and parsed with express.raw().
  *
  * Reference: https://razorpay.com/docs/webhooks/validate-test/
  */
 const handleRazorpayWebhook = async (req, res) => {
   const signature = req.headers['x-razorpay-signature'];
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-
   if (!signature || !secret) {
     return res.status(400).json({ success: false, message: 'Missing signature or webhook secret.' });
   }
 
-  // Verify HMAC-SHA256 signature using raw body
   const expectedSignature = crypto
     .createHmac('sha256', secret)
-    .update(req.body) // req.body is a Buffer here (raw)
+    .update(req.body) // Buffer — raw body
     .digest('hex');
-
   if (expectedSignature !== signature) {
     console.warn('[Webhook] Invalid signature — possible spoofed request.');
     return res.status(400).json({ success: false, message: 'Invalid webhook signature.' });
   }
 
-  // Parse the raw body now that it's verified
   let event;
   try {
     event = JSON.parse(req.body.toString());
   } catch {
     return res.status(400).json({ success: false, message: 'Invalid JSON payload.' });
   }
-
   console.log(`[Webhook] Event received: ${event.event}`);
 
   try {
     switch (event.event) {
-      case 'payment.captured': {
-        const payment = event.payload.payment.entity;
-        const orderId = payment.order_id;
-
-        const transaction = await Transaction.findOneAndUpdate(
-          { razorpayOrderId: orderId },
-          {
-            razorpayPaymentId: payment.id,
-            status: 'paid',
-            webhookVerified: true,
-          },
-          { new: true }
-        );
-
-        if (transaction) {
-          await User.findByIdAndUpdate(transaction.user, { plan: transaction.plan });
-          console.log(`[Webhook] Payment captured for order ${orderId}. User plan upgraded.`);
+      // payment.captured and order.paid both mean money moved successfully
+      case 'payment.captured':
+      case 'order.paid': {
+        const entity = event.event === 'order.paid'
+          ? event.payload.order.entity
+          : event.payload.payment.entity;
+        // order.paid carries the order id directly; payment.captured carries payment.order_id
+        const razorpayOrderId = entity.id || entity.order_id;
+        const paymentId = event.payload.payment?.entity?.id || '';
+        const order = await confirmOrderPayment(razorpayOrderId, paymentId);
+        if (order) {
+          order.webhookVerified = true;
+          await order.save({ validateBeforeSave: false });
+          console.log(`[Webhook] Order ${order.orderNumber} confirmed as paid.`);
+        } else {
+          console.warn(`[Webhook] No matching order for Razorpay order ${razorpayOrderId}.`);
         }
         break;
       }
-
       case 'payment.failed': {
         const payment = event.payload.payment.entity;
-        await Transaction.findOneAndUpdate(
-          { razorpayOrderId: payment.order_id },
-          { status: 'failed', webhookVerified: true }
-        );
-        console.log(`[Webhook] Payment failed for order ${payment.order_id}.`);
+        const order = await Order.findOne({ razorpayOrderId: payment.order_id });
+        if (order) {
+          order.paymentStatus = 'failed';
+          order.webhookVerified = true;
+          order.trackingTimeline.push({
+            status:    'pending',
+            message:   'Online payment failed. You can retry checkout.',
+            timestamp: new Date(),
+          });
+          await order.save();
+          console.log(`[Webhook] Payment failed for order ${payment.order_id}.`);
+        }
         break;
       }
-
+      case 'refund.processed':
       case 'refund.created': {
         const refund = event.payload.refund.entity;
-        await Transaction.findOneAndUpdate(
-          { razorpayPaymentId: refund.payment_id },
-          { status: 'refunded', webhookVerified: true }
-        );
-        console.log(`[Webhook] Refund created for payment ${refund.payment_id}.`);
+        const order = await Order.findOne({ razorpayPaymentId: refund.payment_id });
+        if (order) {
+          order.paymentStatus = 'refunded';
+          order.status        = 'refunded';
+          order.refundAmount  = (refund.amount || 0) / 100;
+          order.refundedAt    = new Date();
+          order.webhookVerified = true;
+          order.trackingTimeline.push({
+            status:    'refunded',
+            message:   statusDefaultMessage('refunded'),
+            timestamp: new Date(),
+          });
+          await order.save();
+          console.log(`[Webhook] Refund recorded for payment ${refund.payment_id}.`);
+        }
         break;
       }
-
       default:
-        console.log(`[Webhook] Unhandled event type: ${event.event}`);
+        console.log(`[Webhook] Unhandled event type: ${event.event}.`);
     }
   } catch (err) {
     console.error('[Webhook] Handler error:', err);
-    // Return 200 to prevent Razorpay from retrying — log the error internally
+    // Acknowledge with 200 so Razorpay does not retry; the error is logged above.
   }
-
-  // Always return 200 to acknowledge receipt
   res.status(200).json({ received: true });
 };
 
