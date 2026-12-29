@@ -7,7 +7,7 @@ export default function About() {
     <div className="min-h-screen bg-cream pt-20">
       <SEO
         title="About Us — J Raph Streach"
-        description="The story behind J Raph Streach Parfums Paris — our heritage, our founder, and our philosophy."
+        description="Not made to be ordinary. Created to be unique. The story behind J Raph Streach."
       />
 
       {/* ── Hero ──────────────────────────────────────────────────────────── */}
@@ -25,61 +25,55 @@ export default function About() {
           <Reveal direction="up">
             <p className="section-tag text-[#D4A96A] mb-4">Our Story</p>
             <h1 className="font-display text-5xl md:text-7xl font-light text-cream leading-tight mb-6">
-              The Art of<br />
-              <em className="not-italic text-gradient-gold">Fragrance</em>
+              J Raph Streach
             </h1>
             <div className="accent-line" />
-            <p className="font-sans text-cream/60 text-lg leading-relaxed max-w-2xl mx-auto mt-6">
-              Born from a passion for the world's finest scents, J Raph Streach Parfums Paris
-              brings luxury fragrance to those who appreciate the art of self-expression.
+            <p className="font-sans text-cream/60 text-xl leading-relaxed max-w-2xl mx-auto mt-6 italic">
+              Not made to be ordinary. Created to be unique.
             </p>
           </Reveal>
         </div>
       </section>
 
-      {/* ── Brand History ─────────────────────────────────────────────────── */}
+      {/* ── Brand Story ───────────────────────────────────────────────────── */}
       <section className="py-24 bg-cream">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-2 gap-16 items-center">
-            <Reveal direction="right">
-              <div className="relative">
-                <img
-                  src="https://images.pexels.com/photos/965989/pexels-photo-965989.jpeg?auto=compress&cs=tinysrgb&w=800"
-                  alt="J Raph Streach Parfums"
-                  className="w-full aspect-[4/5] object-cover"
-                />
-                <div className="absolute -bottom-6 -right-6 bg-[#0A0F0D] px-8 py-5">
-                  <p className="font-display text-3xl font-medium text-cream">Since 2018</p>
-                  <p className="text-xs font-sans tracking-widest uppercase text-cream/50 mt-1">Crafting Luxury</p>
-                </div>
-              </div>
-            </Reveal>
-
-            <Reveal direction="left" delay={80}>
-              <p className="section-tag mb-4">Our Heritage</p>
-              <h2 className="font-serif text-3xl md:text-4xl font-medium text-obsidian mb-6 leading-tight">
-                A Legacy Built on Scent
-              </h2>
-              <div className="accent-line-left" />
-              <div className="space-y-5 mt-6 font-sans text-stone-600 leading-relaxed">
-                <p>
-                  J Raph Streach Parfums Paris was founded in 2018 with a singular vision: to make the
-                  world's most extraordinary fragrances accessible to discerning connoisseurs across
-                  India and beyond.
-                </p>
-                <p>
-                  What began as a personal obsession with rare, hand-crafted perfumes quickly grew into
-                  a curated house of olfactory excellence. Every fragrance in our collection is sourced
-                  directly from master perfumers in Grasse, Paris, and the Middle East — ensuring
-                  uncompromising authenticity.
-                </p>
-                <p>
-                  Today, J Raph Streach stands as a symbol of quiet luxury — for those who understand
-                  that the most powerful accessory you can wear is an exceptional scent.
-                </p>
-              </div>
-            </Reveal>
-          </div>
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Reveal direction="up">
+            <div className="space-y-8 font-sans text-stone-600 leading-relaxed text-lg">
+              <p>
+                Every great identity begins with a thought. Ours began with a simple belief:
+                Why should everyone smell the same, follow the same trends, or settle for the ordinary?
+              </p>
+              <p>
+                J Raph Streach was born from the idea that uniqueness doesn't need an explanation.
+                It needs an expression.
+              </p>
+              <p>
+                The name represents something that goes beyond a conventional definition. It carries
+                a meaning that we choose to create — a meaning shaped by individuality, personality
+                and the courage to stand apart.
+              </p>
+              <p>
+                We believe a fragrance is more than something people smell. It's something they
+                remember. It's the invisible part of your personality that enters a room before you
+                speak and stays in someone's memory long after you've left.
+              </p>
+              <p>
+                Every fragrance we create is an invitation to express yourself differently, to
+                embrace your individuality and to leave an impression that belongs entirely to you.
+              </p>
+              <p>
+                Because you don't have to be like everyone else to be appreciated.
+                You just have to be yourself.
+              </p>
+              <p className="font-serif text-2xl text-obsidian font-medium italic">
+                J Raph Streach.
+              </p>
+              <p className="font-sans text-stone-500 tracking-widest uppercase text-sm">
+                Your fragrance. Your identity. Your uniqueness.
+              </p>
+            </div>
+          </Reveal>
         </div>
       </section>
 
@@ -175,18 +169,18 @@ export default function About() {
             {[
               {
                 icon: '◆',
-                title: 'Uncompromising Authenticity',
-                desc: "Every fragrance is sourced directly from the world's finest perfume houses. We never compromise on quality or origin.",
+                title: 'Individuality',
+                desc: 'Your fragrance is your identity. We create scents for those who refuse to blend in and choose to stand apart.',
               },
               {
                 icon: '◈',
-                title: 'Curated Excellence',
-                desc: 'Our collection is built slowly and intentionally — each addition is personally evaluated and approved by our founder.',
+                title: 'Expression',
+                desc: 'Uniqueness needs no explanation — it needs an expression. Every bottle is an invitation to show the world who you are.',
               },
               {
                 icon: '◇',
-                title: 'Personal Service',
-                desc: 'We believe fragrance is deeply personal. Our team is always available to help you find your signature scent.',
+                title: 'Memory',
+                desc: 'The best fragrances are remembered long after you've left the room. We craft scents that leave a lasting impression.',
               },
             ].map((v, i) => (
               <Reveal key={v.title} direction="up" delay={i * 80}>
