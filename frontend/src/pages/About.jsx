@@ -180,7 +180,7 @@ export default function About() {
               {
                 icon: '◇',
                 title: 'Memory',
-                desc: 'The best fragrances are remembered long after you've left the room. We craft scents that leave a lasting impression.',
+                desc: "The best fragrances are remembered long after you've left the room. We craft scents that leave a lasting impression.",
               },
             ].map((v, i) => (
               <Reveal key={v.title} direction="up" delay={i * 80}>
