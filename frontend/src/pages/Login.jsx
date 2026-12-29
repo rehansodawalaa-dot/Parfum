@@ -78,30 +78,7 @@ export default function Login() {
             <Link to="/signup" className="hover:underline" style={{color:'#C8991E'}}>Create one</Link>
           </p>
 
-          {/* Demo credentials banner */}
-          <div className="border p-4 mb-6 space-y-2" style={{background:'rgba(200,153,30,0.06)', borderColor:'rgba(200,153,30,0.25)'}}>
-            <p className="text-xs font-sans font-semibold tracking-widest uppercase mb-2" style={{color:'#a07820'}}>Demo Accounts</p>
-            <div
-              className="flex items-center justify-between cursor-pointer px-2 py-3 rounded transition-colors hover:bg-gold-100 min-h-[44px]"
-              onClick={() => setForm({ email: 'user@jraphstreach.com', password: 'User@1234' })}
-            >
-              <div>
-                <p className="text-xs font-sans font-medium text-obsidian">👤 User Account</p>
-                <p className="text-[11px] font-mono text-stone-500">user@jraphstreach.com · User@1234</p>
-              </div>
-              <span className="text-[10px] font-sans font-medium" style={{color:'#C8991E'}}>Click to fill</span>
-            </div>
-            <div
-              className="flex items-center justify-between cursor-pointer px-2 py-3 rounded transition-colors hover:bg-gold-100 min-h-[44px]"
-              onClick={() => setForm({ email: 'admin@jraphstreach.com', password: 'Admin@1234' })}
-            >
-              <div>
-                <p className="text-xs font-sans font-medium text-obsidian">🔑 Admin Account</p>
-                <p className="text-[11px] font-mono text-stone-500">admin@jraphstreach.com · Admin@1234</p>
-              </div>
-              <span className="text-[10px] font-sans font-medium" style={{color:'#C8991E'}}>Click to fill</span>
-            </div>
-          </div>
+          {/* Demo credentials banner removed — sign in with your real account */}
 
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <div>

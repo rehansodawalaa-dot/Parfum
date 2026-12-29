@@ -4,9 +4,7 @@ import toast from 'react-hot-toast';
 import api from '../lib/api';
 import useAuthStore from '../store/authStore';
 
-const DEMO_MESSAGES = [
-  { sender: 'admin', text: 'Hello! How can we help you today?', timestamp: new Date().toISOString() },
-];
+const DEMO_MESSAGES = null; // unused — chat goes live or shows an error
 
 function ChatBubble({ msg }) {
   const isAdmin = msg.sender === 'admin';
@@ -120,8 +118,8 @@ export default function ChatWidget() {
   const messagesEndRef           = useRef(null);
   useAuthStore(); // keep store subscription for future auth-gated features
 
-  // Demo mode: if ticketId is 'demo', keep locally
-  const isDemo = ticketId === 'demo';
+  // Demo mode: removed — chat connects live or fails clearly
+  const isDemo = false;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -152,16 +150,8 @@ export default function ChatWidget() {
           : [{ sender: 'admin', text: 'Thanks for reaching out! A team member will be with you shortly.', timestamp: new Date().toISOString() }]
       );
       setPhase('chat');
-    } catch {
-      // Demo fallback
-      setTicketId('demo');
-      setMessages([
-        ...DEMO_MESSAGES,
-        ...(formData.initialMessage
-          ? [{ sender: 'customer', text: formData.initialMessage, timestamp: new Date().toISOString() }]
-          : []),
-      ]);
-      setPhase('chat');
+    } catch (err) {
+      toast.error('Could not start chat. Please try again or email support@jraphstreach.com');
     } finally {
       setLoading(false);
     }
@@ -174,7 +164,7 @@ export default function ChatWidget() {
     setText('');
     setSending(true);
 
-    if (!isDemo) {
+    if (!isDemo && ticketId) {
       try {
         await api.post('/support/chat/message', { ticketId, text: newMsg.text });
       } catch {

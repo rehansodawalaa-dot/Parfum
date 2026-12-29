@@ -11,7 +11,6 @@ import {
 import toast from 'react-hot-toast';
 import api from '../lib/api';
 import { formatPrice } from '../utils/format';
-import { PRODUCTS as SAMPLE_PRODUCTS } from '../data/products';
 import StarRating from '../components/StarRating';
 
 /* ─────────────────────────────────────────────────────────────────────────── */
@@ -428,12 +427,8 @@ function ProductsTab() {
   const { data, isLoading } = useQuery({
     queryKey: ['admin-products'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/admin/products');
-        return res.data.products;
-      } catch {
-        return SAMPLE_PRODUCTS; // demo fallback
-      }
+      const res = await api.get('/admin/products');
+      return res.data.products;
     },
   });
 

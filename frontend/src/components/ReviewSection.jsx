@@ -6,33 +6,7 @@ import api from '../lib/api';
 import useAuthStore from '../store/authStore';
 import StarRating from './StarRating';
 
-/* ── Mock reviews for demo mode ─────────────────────────────────────────── */
-const DEMO_REVIEWS = [
-  {
-    _id: 'demo-1',
-    user: { name: 'Priya S.' },
-    rating: 5,
-    title: 'Absolutely divine',
-    comment: 'The longevity is incredible — I got compliments all day. The top notes are fresh and the dry-down is warm and sensual. Worth every rupee.',
-    createdAt: new Date('2025-04-10').toISOString(),
-  },
-  {
-    _id: 'demo-2',
-    user: { name: 'Arjun M.' },
-    rating: 4,
-    title: 'Very good, subtle sillage',
-    comment: 'Great fragrance for office wear. Not too overpowering, subtle but present. Lasts about 6-7 hours on my skin. Would buy again.',
-    createdAt: new Date('2025-03-22').toISOString(),
-  },
-  {
-    _id: 'demo-3',
-    user: { name: 'Nadia K.' },
-    rating: 5,
-    title: 'My signature scent',
-    comment: 'I\'ve tried many luxury fragrances and this is now my signature. The packaging is beautiful and the scent profile is exactly as described.',
-    createdAt: new Date('2025-02-15').toISOString(),
-  },
-];
+/* ── Mock reviews removed — reviews come from the database ── */
 
 /* ── Rating bar component ───────────────────────────────────────────────── */
 function RatingBar({ star, count, total }) {
@@ -172,15 +146,8 @@ export default function ReviewSection({ product }) {
   const { data, isLoading } = useQuery({
     queryKey: ['reviews', productId],
     queryFn: async () => {
-      if (!productId || productId?.startsWith('demo-') || String(productId).length < 24) {
-        return { reviews: DEMO_REVIEWS, total: DEMO_REVIEWS.length, distribution: { 5: 2, 4: 1, 3: 0, 2: 0, 1: 0 } };
-      }
-      try {
-        const res = await api.get(`/reviews/${productId}`);
-        return res.data;
-      } catch {
-        return { reviews: DEMO_REVIEWS, total: DEMO_REVIEWS.length, distribution: { 5: 2, 4: 1, 3: 0, 2: 0, 1: 0 } };
-      }
+      const res = await api.get(`/reviews/${productId}`);
+      return res.data;
     },
     staleTime: 60_000,
   });
@@ -193,7 +160,7 @@ export default function ReviewSection({ product }) {
     queryFn: () => api.get('/orders/my').then((r) =>
       r.data.orders.filter((o) => o.status === 'delivered' && o.items.some((i) => (i.product?._id || i.product) === productId))
     ),
-    enabled: isAuthenticated && !!productId && !currentUserId?.startsWith('demo-'),
+    enabled: isAuthenticated && !!productId,
   });
 
   const deleteMutation = useMutation({

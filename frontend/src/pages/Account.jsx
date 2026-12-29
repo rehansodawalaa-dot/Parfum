@@ -28,20 +28,14 @@ const STATUS_STYLE = {
 
 /* ── Orders tab ─────────────────────────────────────────────────────────── */
 function OrdersTab({ userId }) {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['my-orders', userId],
     queryFn: () => api.get('/orders/my').then((r) => r.data.orders),
-    enabled: !!userId && !userId.startsWith('demo-'),
+    enabled: !!userId,
     staleTime: 60_000,
   });
 
-  const DEMO_ORDERS = [
-    { _id: '1', orderNumber: 'JRS-20250502-DEMO1', createdAt: new Date('2025-05-02'), items: [{ name: 'Noir Absolu', quantity: 1 }], total: 15700, status: 'delivered' },
-    { _id: '2', orderNumber: 'JRS-20250418-DEMO2', createdAt: new Date('2025-04-18'), items: [{ name: 'Velvet Oud', quantity: 1 }], total: 18500, status: 'shipped' },
-    { _id: '3', orderNumber: 'JRS-20250303-DEMO3', createdAt: new Date('2025-03-03'), items: [{ name: 'Bois Sacré', quantity: 2 }], total: 26000, status: 'delivered' },
-  ];
-
-  const orders = data ?? (userId?.startsWith('demo-') || error ? DEMO_ORDERS : []);
+  const orders = data ?? [];
 
   if (isLoading) {
     return (

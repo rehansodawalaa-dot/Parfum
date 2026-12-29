@@ -5,21 +5,7 @@ import api from '../lib/api';
 import OrderTimeline from '../components/OrderTimeline';
 import SEO from '../components/SEO';
 
-const DEMO_TRACKING = {
-  orderNumber: 'JRS-20250502-DEMO1',
-  status: 'shipped',
-  trackingNumber: 'BLUEEX9876543',
-  courierPartner: 'Blue Express',
-  carrier: 'Blue Express',
-  createdAt: new Date('2025-05-02').toISOString(),
-  trackingTimeline: [
-    { status: 'pending',    message: 'Order placed successfully.',         timestamp: new Date('2025-05-02T10:00:00').toISOString() },
-    { status: 'confirmed',  message: 'Payment confirmed. Order accepted.', timestamp: new Date('2025-05-02T10:05:00').toISOString() },
-    { status: 'processing', message: 'Your order is being processed.',     timestamp: new Date('2025-05-03T09:00:00').toISOString() },
-    { status: 'packed',     message: 'Packed and ready to ship.',          timestamp: new Date('2025-05-04T11:00:00').toISOString() },
-    { status: 'shipped',    message: 'Shipped via Blue Express.',          timestamp: new Date('2025-05-05T08:00:00').toISOString() },
-  ],
-};
+const DEMO_TRACKING = null;
 
 export default function OrderTracking() {
   const { id } = useParams();
@@ -27,13 +13,8 @@ export default function OrderTracking() {
   const { data, isLoading } = useQuery({
     queryKey: ['order-tracking', id],
     queryFn: async () => {
-      if (!id || id.startsWith('demo-')) return DEMO_TRACKING;
-      try {
-        const res = await api.get(`/orders/${id}/tracking`);
-        return res.data.tracking;
-      } catch {
-        return DEMO_TRACKING;
-      }
+      const res = await api.get(`/orders/${id}/tracking`);
+      return res.data.tracking;
     },
     staleTime: 30_000,
     refetchInterval: 60_000, // refresh every minute
@@ -47,7 +28,12 @@ export default function OrderTracking() {
     );
   }
 
-  const tracking = data || DEMO_TRACKING;
+  const tracking = data;
+  if (!tracking) return (
+    <div className="min-h-screen bg-cream pt-20 flex items-center justify-center">
+      <p className="text-stone-400 font-sans text-sm">Order not found.</p>
+    </div>
+  );
 
   return (
     <>
