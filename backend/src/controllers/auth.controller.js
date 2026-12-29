@@ -159,7 +159,10 @@ const forgotPassword = async (req, res, next) => {
     user.resetPasswordExpires = Date.now() + 60 * 60 * 1000; // 1 hour
     await user.save({ validateBeforeSave: false });
 
-    const frontendBaseUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+    const frontendBaseUrl = (process.env.FRONTEND_URL || 'http://localhost:5173')
+      .split(',')[0]  // always use the first URL only
+      .trim()
+      .replace(/\/+$/, '');
     const resetUrl = `${frontendBaseUrl}/reset-password/${rawToken}`;
 
     // Log the reset link for development and fallback administration
